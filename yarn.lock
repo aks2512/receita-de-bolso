@@ -7375,12 +7375,12 @@ __metadata:
   languageName: node
   linkType: hard
 
-"image-size@npm:^2.0.3":
-  version: 2.3.0
-  resolution: "image-size@npm:2.3.0"
+"image-size@npm:2.0.3":
+  version: 2.0.3
+  resolution: "image-size@npm:2.0.3"
   bin:
     image-size: bin/image-size.js
-  checksum: 10c0/5b83f730b6e70b16ecc19dd07706ca0c75db834e9db5d86fea28d3a8406fc3966d6ed8d9edff3f81b5c77bed899098eb7e2c3a875ef2c77227f1c7637848cdaa
+  checksum: 10c0/bfd1cc9b45c68e329411877e5f2a176a1cad77cff8d28357930bb4c23c94bbadc9c7e59a2ee1c7d05c76aa164f58f63ff249c24480a958245442888420ff6bb2
   languageName: node
   linkType: hard
 
@@ -12231,17 +12231,10 @@ __metadata:
   languageName: node
   linkType: hard
 
-"undici@npm:^6.18.2":
+"undici@npm:^6.29.2":
   version: 6.29.2
   resolution: "undici@npm:6.29.2"
   checksum: 10c0/40b4a86b81214203447e51cba89a6185ff2fb9fe5b75cf0b00b2a4121e9016f90497e432508d63dd0aa1bf3d703572c5939a212bb27b06dbae6c8cd46094bc13
-  languageName: node
-  linkType: hard
-
-"undici@npm:^8.4.1":
-  version: 8.14.1
-  resolution: "undici@npm:8.14.1"
-  checksum: 10c0/ce604ad22d8387b49a97d4e264f7ced1ec8468129baed6da7a9787ee5c90738726d6f14cfc70b983e23c4911df9c6b2f5b4a321ee85520598c0f755e01692d76
   languageName: node
   linkType: hard
 
