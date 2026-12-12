@@ -86,12 +86,12 @@
   },
   "private": true,
   "resolutions": {
-    "decode-uri-component": "npm:^0.5.1",
-    "glob": "npm:^14.0.6",
-    "image-size": "npm:^2.0.3",
-    "minimatch": "npm:^11.0.8",
-    "postcss": "npm:^8.5.23",
-    "tar": "npm:^8.0.2",
-    "uuid": "npm:^13.0.1"
+    "decode-uri-component": "^0.5.1",
+    "glob": "^14.0.6",
+    "image-size": "^2.0.3",
+    "minimatch": "^11.0.8",
+    "postcss": "^8.5.23",
+    "tar": "^8.0.2",
+    "uuid": "^13.0.1"
   }
 }
