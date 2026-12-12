@@ -35,6 +35,29 @@ type Props = {
   formData?: Partial<IRecipeForm>;
 };
 
+// Normaliza os dados que chegam de fora (banco ou extração por IA) para o
+// formato que o formulário espera. Sem isso, alguns dados não aparecem na
+// edição: listas vazias de ingredientes/passos não renderizam nenhum campo
+// (nem o botão de adicionar, que fica no último campo) e o tempo pode vir
+// como número, que o TextInput não exibe.
+function normalizeFormData(
+  formData?: Partial<IRecipeForm>,
+): Partial<IRecipeForm> {
+  return {
+    ...formData,
+    time:
+      formData?.time === undefined || formData?.time === null
+        ? undefined
+        : String(formData.time),
+    ingredients: formData?.ingredients?.length
+      ? formData.ingredients
+      : [{ description: "" }],
+    steps: formData?.steps?.length
+      ? formData.steps
+      : [{ description: "" }],
+  };
+}
+
 export function RecipeForm({ type = "register", formData }: Props) {
   const queryClient = useQueryClient();
   const router = useRouter();
@@ -73,26 +96,20 @@ export function RecipeForm({ type = "register", formData }: Props) {
     formState: { errors },
     handleSubmit,
     reset,
-  } = useForm({
+  } = useForm<IRecipeForm>({
     mode: "onChange",
     resolver: yupResolver(RecipeSchema),
-    defaultValues: {
-      id: undefined,
-      ingredients: [
-        {
-          description: "",
-        },
-      ],
-      steps: [
-        {
-          description: "",
-        },
-      ],
-    },
+    // Já nasce com os dados da receita na edição, em vez de montar vazio e
+    // preencher depois via reset no useEffect.
+    defaultValues: normalizeFormData(formData) as IRecipeForm,
   });
 
+  // Na criação a partir de texto/link/imagem, os dados extraídos chegam
+  // depois da montagem; aí sim o reset preenche o formulário.
   useEffect(() => {
-    reset(formData);
+    if (formData) {
+      reset(normalizeFormData(formData));
+    }
   }, [formData]);
 
   const {

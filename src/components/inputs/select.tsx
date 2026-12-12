@@ -70,10 +70,15 @@ export default function Select({
             labelField="label"
             valueField="value"
             placeholder={placeholder}
-            value={field.value}
+            // O valor guardado no formulário pode ser o objeto da opção
+            // ({ label, value } ou { labelKey, value }, como vem do banco)
+            // ou só o value. O Dropdown compara pelo valueField, então
+            // passamos sempre o value para a opção salva aparecer na edição.
+            value={field.value?.value ?? field.value}
             onChange={field.onChange}
             renderItem={(item) => {
-              const isSelected = item.value === field.value;
+              const isSelected =
+                item.value === (field.value?.value ?? field.value);
 
               return (
                 <ThemedView

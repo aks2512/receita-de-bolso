@@ -64,7 +64,11 @@ export const Input = ({
             onChangeText={(e) =>
               field.onChange(maskFunction ? maskFunction(e) : e)
             }
-            value={field.value}
+            value={
+              field.value === undefined || field.value === null
+                ? ""
+                : String(field.value)
+            }
             {...rest}
           />
           {error?.message && (
