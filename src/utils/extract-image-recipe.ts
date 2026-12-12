@@ -1,3 +1,4 @@
+import { GEMINI_MODEL } from "@/constants/gemini";
 import { IRecipeForm } from "@/validations/recipe-schema";
 import { GoogleGenAI } from "@google/genai";
 import { File } from "expo-file-system";
@@ -80,7 +81,7 @@ export const processSharedImage = async (fileUri: string) => {
     };
 
     const response = await ai.models.generateContent({
-      model: "gemini-3.1-flash-lite",
+      model: GEMINI_MODEL,
       contents: [{ text: prompt }, fotoProntaParaIA],
       config: {
         responseMimeType: "application/json",

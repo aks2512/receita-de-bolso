@@ -154,4 +154,57 @@ describe("RecipeForm", () => {
       );
     });
   });
+
+  it("shows all saved data when editing, including category from the database shape", () => {
+    // Mesmo formato que useGetRecipe devolve: category sem label, só
+    // labelKey + value.
+    const editRecipe = {
+      id: "abc-2",
+      name: "Bolo de cenoura",
+      description: "Com cobertura",
+      image: null,
+      time: "45",
+      category: { labelKey: "categories_cakes", value: "cakes" },
+      ingredients: [
+        { description: "3 cenouras" },
+        { description: "2 xicaras de farinha" },
+      ],
+      steps: [{ description: "Bata tudo" }, { description: "Asse" }],
+    };
+
+    const { getByDisplayValue, getByText, getAllByLabelText } =
+      renderWithQuery(
+        <RecipeForm type="edit" formData={editRecipe as any} />,
+      );
+
+    expect(getByDisplayValue("Bolo de cenoura")).toBeTruthy();
+    expect(getByDisplayValue("Com cobertura")).toBeTruthy();
+    expect(getByDisplayValue("45")).toBeTruthy();
+    expect(getByText("Bolos")).toBeTruthy();
+    expect(getAllByLabelText(/ingredient-/)).toHaveLength(2);
+    expect(getByDisplayValue("3 cenouras")).toBeTruthy();
+    expect(getByDisplayValue("2 xicaras de farinha")).toBeTruthy();
+    expect(getAllByLabelText(/step-/)).toHaveLength(2);
+    expect(getByDisplayValue("Bata tudo")).toBeTruthy();
+    expect(getByDisplayValue("Asse")).toBeTruthy();
+  });
+
+  it("shows one empty ingredient and step field when the recipe has none saved", () => {
+    const editRecipe = {
+      id: "abc-3",
+      name: "Receita sem listas",
+      category: { labelKey: "categories_cakes", value: "cakes" },
+      ingredients: [],
+      steps: [],
+    };
+
+    const { getAllByLabelText, getByTestId } = renderWithQuery(
+      <RecipeForm type="edit" formData={editRecipe as any} />,
+    );
+
+    expect(getAllByLabelText(/ingredient-/)).toHaveLength(1);
+    expect(getAllByLabelText(/step-/)).toHaveLength(1);
+    expect(getByTestId("add-ingredient")).toBeTruthy();
+    expect(getByTestId("add-step")).toBeTruthy();
+  });
 });
