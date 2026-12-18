@@ -137,6 +137,10 @@ export function ConfigForm({ type = "register", formData }: Props) {
                 label={t("api_key")}
                 control={control}
                 placeholder={t("api_key")}
+                secureTextEntry
+                multiline={false}
+                autoCapitalize="none"
+                autoCorrect={false}
               />
               <ThemedButton onPress={handleSubmit(onSubmit)}>
                 {t("save")}
