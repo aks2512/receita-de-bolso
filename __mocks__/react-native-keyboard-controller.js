@@ -2,8 +2,10 @@ const React = require("react");
 const { View } = require("react-native");
 
 // Provide a very small KeyboardAvoidingView replacement used in tests
-exports.KeyboardAvoidingView = ({ children, ...rest }) => {
-  return React.createElement(View, rest, children);
-};
+function KeyboardAvoidingView(props) {
+  return React.createElement(View, props);
+}
+
+exports.KeyboardAvoidingView = KeyboardAvoidingView;
 
 module.exports = exports;
