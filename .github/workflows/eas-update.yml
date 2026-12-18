@@ -35,7 +35,7 @@ jobs:
         if: steps.token.outputs.present == 'true'
         uses: actions/setup-node@v5
         with:
-          node-version: "20"
+          node-version: "22"
           cache: "yarn"
 
       - name: Setup Expo e EAS
