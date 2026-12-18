@@ -9,7 +9,7 @@ module.exports = {
       };
       try {
         fn(tx);
-      } catch (e) {
+      } catch {
         // ignore
       }
     },
