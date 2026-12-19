@@ -17,7 +17,7 @@ import { translations } from "@/i18n/translations";
 import { useTranslation } from "@/i18n/useTranslation";
 import { useGetRecipes } from "@/requests/get-recipe";
 import { processSharedImages } from "@/utils/extract-image-recipe";
-import { saveExtractedRecipe } from "@/utils/save-extracted-recipes";
+import { saveExtractedRecipes } from "@/utils/save-extracted-recipes";
 import { useQueryClient } from "@tanstack/react-query";
 import { ISearchForm, SearchSchema } from "@/validations/search-schema";
 import { yupResolver } from "@hookform/resolvers/yup";
@@ -63,12 +63,36 @@ export default function HomeScreen() {
     setIsRegisteringRecipe(true);
 
     try {
-      const extractedRecipe = await processSharedImages(photoUris, { showErrorAlert: false });
-      const savedRecipe = await saveExtractedRecipe(extractedRecipe);
+      const extractedRecipes = await processSharedImages(photoUris, {
+        showErrorAlert: false,
+      });
+      const { saved, failed } = await saveExtractedRecipes(
+        extractedRecipes ?? [],
+      );
+
+      if (saved.length === 0) {
+        throw new Error("Nenhuma receita foi cadastrada.");
+      }
+
       await queryClient.invalidateQueries({ queryKey: ["get-recipes"] });
       Alert.alert(
-        t("success_recipe_registered"),
-        savedRecipe.name,
+        saved.length === 1
+          ? t("success_recipe_registered")
+          : t("success_recipes_registered").replace(
+              "{count}",
+              String(saved.length),
+            ),
+        [
+          saved.map((recipe) => recipe.name).join("\n"),
+          failed.length > 0
+            ? t("error_some_recipes_register").replace(
+                "{count}",
+                String(failed.length),
+              )
+            : "",
+        ]
+          .filter(Boolean)
+          .join("\n\n"),
       );
     } catch (error) {
       console.error("Erro ao cadastrar receita por fotos:", error);
