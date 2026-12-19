@@ -46,6 +46,13 @@ jobs:
           expo-version: latest
           token: ${{ secrets.EXPO_TOKEN }}
 
+      - name: Use Node.js 20 para exportar
+        if: steps.token.outputs.present == 'true'
+        uses: actions/setup-node@v5
+        with:
+          node-version: "20"
+          cache: "yarn"
+
       - name: Install dependencies
         if: steps.token.outputs.present == 'true'
         run: yarn install --immutable
