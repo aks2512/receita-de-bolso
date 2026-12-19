@@ -24,7 +24,7 @@ const getMimeType = (fileUri: string): string => {
   }
 };
 
-export const processSharedImage = async (fileUri: string) => {
+export const processSharedImages = async (fileUris: string[]) => {
   try {
     const savedKey = await SecureStore.getItemAsync(STORAGE_KEYS.gemini_key);
 
@@ -33,12 +33,23 @@ export const processSharedImage = async (fileUri: string) => {
       return undefined;
     }
 
-    const file = new File(fileUri);
-    const base64Data = await file.base64();
+    const imageParts = await Promise.all(
+      fileUris.map(async (fileUri) => {
+        const file = new File(fileUri);
+        const base64Data = await file.base64();
 
-    if (!base64Data) {
-      throw new Error("Não foi possível ler os dados da imagem.");
-    }
+        if (!base64Data) {
+          throw new Error("Não foi possível ler os dados da imagem.");
+        }
+
+        return {
+          inlineData: {
+            data: base64Data,
+            mimeType: getMimeType(fileUri),
+          },
+        };
+      }),
+    );
 
     const ai = new GoogleGenAI({ apiKey: savedKey });
 
@@ -46,7 +57,7 @@ export const processSharedImage = async (fileUri: string) => {
       Você é um digitalizador estruturado de receitas culinárias.
 
       TAREFA:
-      Analise a imagem fornecida e extraia (ou, se necessário, infira) os dados da receita em português do Brasil. Retorne APENAS um objeto JSON válido, seguindo exatamente o schema abaixo.
+      Analise a imagem ou as imagens fornecidas, que mostram partes da mesma receita, e extraia (ou, se necessário, infira) os dados da receita em português do Brasil. Retorne APENAS um objeto JSON válido, seguindo exatamente o schema abaixo.
 
       SCHEMA (respeite tipos e chaves exatamente):
       {
@@ -73,16 +84,9 @@ export const processSharedImage = async (fileUri: string) => {
       Retorne agora apenas o objeto JSON.
     `;
 
-    const fotoProntaParaIA = {
-      inlineData: {
-        data: base64Data,
-        mimeType: getMimeType(fileUri),
-      },
-    };
-
     const response = await ai.models.generateContent({
       model: GEMINI_MODEL,
-      contents: [{ text: prompt }, fotoProntaParaIA],
+      contents: [{ text: prompt }, ...imageParts],
       config: {
         responseMimeType: "application/json",
       },
@@ -99,13 +103,19 @@ export const processSharedImage = async (fileUri: string) => {
     const recipeData = JSON.parse(cleanJsonString) as Partial<IRecipeForm>;
     console.log("Dados estruturados com sucesso pela IA:", recipeData);
 
-    return recipeData;
+    return {
+      ...recipeData,
+      image: recipeData.image ?? fileUris[0] ?? null,
+    };
   } catch (error: any) {
-    console.error("Erro no processSharedImage:", error?.message || error);
+    console.error("Erro no processSharedImages:", error?.message || error);
     Alert.alert(
       "Erro",
-      `Não foi possível extrair os dados da foto.\n${error?.message ?? ""}`,
+      `Não foi possível extrair os dados das fotos.\n${error?.message ?? ""}`,
     );
     return undefined;
   }
 };
+
+export const processSharedImage = async (fileUri: string) =>
+  processSharedImages([fileUri]);

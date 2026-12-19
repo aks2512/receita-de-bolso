@@ -1,6 +1,7 @@
 import { Platform, ScrollView, StyleSheet } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
+import { AddRecipeModal } from "@/components/add-recipe-modal";
 import { Categories } from "@/components/categories";
 import { Header } from "@/components/header";
 import { SearchInput } from "@/components/inputs/search-input";
@@ -35,6 +36,7 @@ export default function HomeScreen() {
   const searchValue = watch("search");
   const debouncedSearchValue = useDebounce(searchValue, 600);
   const [selectedCategory, setSelectedCategory] = useState("all");
+  const [addRecipeModalVisible, setAddRecipeModalVisible] = useState(false);
 
   const categories = RECIPE_CATEGORIES.map((category) => ({
     ...category,
@@ -66,7 +68,7 @@ export default function HomeScreen() {
             <Header name={t("home")} />
             <ThemedButton
               image={require("@/assets/images/icons/recipe.svg")}
-              onPress={() => router.replace("/new-recipe")}
+              onPress={() => setAddRecipeModalVisible(true)}
             >
               {t("add_recipe")}
             </ThemedButton>
@@ -82,6 +84,24 @@ export default function HomeScreen() {
               onChange={handleCategory}
             />
             <Recipes recipes={recipes} />
+            <AddRecipeModal
+              visible={addRecipeModalVisible}
+              onClose={() => setAddRecipeModalVisible(false)}
+              onManual={() => {
+                setAddRecipeModalVisible(false);
+                router.replace("/new-recipe");
+              }}
+              onPhotos={(photoUris) => {
+                setAddRecipeModalVisible(false);
+                router.replace({
+                  pathname: "/new-recipe",
+                  params: {
+                    type: "photos",
+                    content: JSON.stringify(photoUris),
+                  },
+                });
+              }}
+            />
           </ThemedView>
         </ScrollView>
       </SafeAreaView>
