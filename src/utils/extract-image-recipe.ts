@@ -1,5 +1,5 @@
 import { GEMINI_MODEL } from "@/constants/gemini";
-import { IRecipeForm } from "@/validations/recipe-schema";
+import type { ExtractedRecipe } from "./save-extracted-recipes";
 import { GoogleGenAI } from "@google/genai";
 import { File } from "expo-file-system";
 import * as SecureStore from "expo-secure-store";
@@ -24,12 +24,17 @@ const getMimeType = (fileUri: string): string => {
   }
 };
 
-export const processSharedImages = async (fileUris: string[]) => {
+export const processSharedImages = async (
+  fileUris: string[],
+  options?: { showErrorAlert?: boolean },
+) => {
   try {
     const savedKey = await SecureStore.getItemAsync(STORAGE_KEYS.gemini_key);
 
     if (!savedKey) {
-      Alert.alert("Erro", "Não há API key salva!");
+      if (options?.showErrorAlert !== false) {
+        Alert.alert("Erro", "Não há API key salva!");
+      }
       return undefined;
     }
 
@@ -57,13 +62,14 @@ export const processSharedImages = async (fileUris: string[]) => {
       Você é um digitalizador estruturado de receitas culinárias.
 
       TAREFA:
-      Analise a imagem ou as imagens fornecidas, que mostram partes da mesma receita, e extraia (ou, se necessário, infira) os dados da receita em português do Brasil. Retorne APENAS um objeto JSON válido, seguindo exatamente o schema abaixo.
+      Analise a imagem ou as imagens fornecidas, que mostram partes da mesma receita, e extraia somente os dados visíveis da receita em português do Brasil. Retorne APENAS um objeto JSON válido, seguindo exatamente o schema abaixo.
 
       SCHEMA (respeite tipos e chaves exatamente):
       {
         "name": string,              // Nome claro e específico da receita
-        "description": string,       // Resumo em 1 frase, máx. 100 caracteres
-        "time": integer,             // Tempo total em minutos, número inteiro puro (ex: 60, 30). Nunca string, nunca unidade de texto.
+        "description": string | null, // Resumo visível em 1 frase, máx. 100 caracteres, ou null se não estiver visível
+        "time": integer | null,      // Tempo total visível em minutos, número inteiro puro (ex: 60, 30), ou null se não estiver visível. Nunca string, nunca unidade de texto.
+        "category": string,          // Uma destas categorias: salads, soups, pastas, breads, asian, cakes, cookies, desserts, drinks
         "ingredients": [
           { "description": string }  // Ex: "200g de açúcar", "2 colheres de sopa de sal"
         ],
@@ -75,11 +81,12 @@ export const processSharedImages = async (fileUris: string[]) => {
       REGRAS DE FORMATAÇÃO:
       1. Responda SOMENTE com o JSON puro — sem texto antes ou depois, sem markdown, sem json, sem comentários.
       2. O JSON deve ser válido (aspas duplas, sem vírgulas sobrando, sem campos extras, sem campos ausentes).
-      3. "time" deve ser sempre um número inteiro (int), nunca texto.
-      4. "ingredients" e "steps" nunca podem vir vazios — devem ter pelo menos 1 item cada.
+      3. "time" deve ser um número inteiro (int) ou null quando o tempo não estiver visível. Nunca estime o tempo.
+      4. "category" deve ser exatamente uma das categorias listadas no schema, escolhida pelo tipo da receita extraída.
+      5. "ingredients" e "steps" devem conter somente itens visíveis nas imagens.
 
       REGRA PARA IMAGENS AMBÍGUAS OU BORRADAS:
-      Se a imagem não mostrar uma receita clara (estiver borrada, incompleta ou ilegível), use quaisquer palavras, ingredientes ou pistas visuais identificáveis para criar uma receita plausível e coerente com esses elementos. Nunca retorne o JSON vazio, incompleto ou com aviso de erro — sempre entregue uma receita completa e plausível.
+      Não invente nome, ingredientes, passos, tempo ou outros dados que não estejam visíveis. Se as imagens não mostrarem uma receita completa e legível, com nome, ingredientes e modo de preparo, retorne somente {"error":"receita_incompleta"}.
 
       Retorne agora apenas o objeto JSON.
     `;
@@ -100,7 +107,15 @@ export const processSharedImages = async (fileUris: string[]) => {
 
     const cleanJsonString = responseText.replace(/```json|```/g, "").trim();
 
-    const recipeData = JSON.parse(cleanJsonString) as Partial<IRecipeForm>;
+    const recipeData = JSON.parse(cleanJsonString) as ExtractedRecipe & {
+      error?: string;
+    };
+
+    if (recipeData.error) {
+      throw new Error(
+        "Não foi possível identificar uma receita completa nas fotos.",
+      );
+    }
     console.log("Dados estruturados com sucesso pela IA:", recipeData);
 
     return {
@@ -109,10 +124,12 @@ export const processSharedImages = async (fileUris: string[]) => {
     };
   } catch (error: any) {
     console.error("Erro no processSharedImages:", error?.message || error);
-    Alert.alert(
-      "Erro",
-      `Não foi possível extrair os dados das fotos.\n${error?.message ?? ""}`,
-    );
+    if (options?.showErrorAlert !== false) {
+      Alert.alert(
+        "Erro",
+        `Não foi possível extrair os dados das fotos.\n${error?.message ?? ""}`,
+      );
+    }
     return undefined;
   }
 };

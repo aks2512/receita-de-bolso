@@ -1,10 +1,11 @@
-import { Platform, ScrollView, StyleSheet } from "react-native";
+import { Alert, Platform, ScrollView, StyleSheet } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { AddRecipeModal } from "@/components/add-recipe-modal";
 import { Categories } from "@/components/categories";
 import { Header } from "@/components/header";
 import { SearchInput } from "@/components/inputs/search-input";
+import { LoadingOverlay } from "@/components/loading-overlay";
 import { Recipes } from "@/components/recipes";
 import { ThemedButton } from "@/components/themed-button";
 import { ThemedView } from "@/components/themed-view";
@@ -15,6 +16,9 @@ import { useThemeColors } from "@/hooks/use-theme-colors";
 import { translations } from "@/i18n/translations";
 import { useTranslation } from "@/i18n/useTranslation";
 import { useGetRecipes } from "@/requests/get-recipe";
+import { processSharedImages } from "@/utils/extract-image-recipe";
+import { saveExtractedRecipe } from "@/utils/save-extracted-recipes";
+import { useQueryClient } from "@tanstack/react-query";
 import { ISearchForm, SearchSchema } from "@/validations/search-schema";
 import { yupResolver } from "@hookform/resolvers/yup";
 import { useRouter } from "expo-router";
@@ -23,6 +27,7 @@ import { useForm } from "react-hook-form";
 
 export default function HomeScreen() {
   const router = useRouter();
+  const queryClient = useQueryClient();
   const colors = useThemeColors();
   const { control, watch } = useForm<ISearchForm>({
     mode: "onChange",
@@ -37,6 +42,7 @@ export default function HomeScreen() {
   const debouncedSearchValue = useDebounce(searchValue, 600);
   const [selectedCategory, setSelectedCategory] = useState("all");
   const [addRecipeModalVisible, setAddRecipeModalVisible] = useState(false);
+  const [isRegisteringRecipe, setIsRegisteringRecipe] = useState(false);
 
   const categories = RECIPE_CATEGORIES.map((category) => ({
     ...category,
@@ -50,6 +56,34 @@ export default function HomeScreen() {
 
   const handleCategory = (value: string) => {
     setSelectedCategory(value);
+  };
+
+  const handlePhotos = async (photoUris: string[]) => {
+    setAddRecipeModalVisible(false);
+    setIsRegisteringRecipe(true);
+
+    try {
+      const extractedRecipe = await processSharedImages(photoUris, { showErrorAlert: false });
+      const savedRecipe = await saveExtractedRecipe(extractedRecipe);
+      await queryClient.invalidateQueries({ queryKey: ["get-recipes"] });
+      Alert.alert(
+        t("success_recipe_registered"),
+        savedRecipe.name,
+      );
+    } catch (error) {
+      console.error("Erro ao cadastrar receita por fotos:", error);
+      Alert.alert(t("error_recipe_register"), t("error_recipe_register"), [
+        { text: t("cancel"), style: "cancel" },
+        {
+          text: t("try_again"),
+          onPress: () => {
+            void handlePhotos(photoUris);
+          },
+        },
+      ]);
+    } finally {
+      setIsRegisteringRecipe(false);
+    }
   };
 
   return !isPending ? (
@@ -84,6 +118,10 @@ export default function HomeScreen() {
               onChange={handleCategory}
             />
             <Recipes recipes={recipes} />
+            <LoadingOverlay
+              visible={isRegisteringRecipe}
+              message={t("registering_recipe")}
+            />
             <AddRecipeModal
               visible={addRecipeModalVisible}
               onClose={() => setAddRecipeModalVisible(false)}
@@ -92,14 +130,7 @@ export default function HomeScreen() {
                 router.replace("/new-recipe");
               }}
               onPhotos={(photoUris) => {
-                setAddRecipeModalVisible(false);
-                router.replace({
-                  pathname: "/new-recipe",
-                  params: {
-                    type: "photos",
-                    content: JSON.stringify(photoUris),
-                  },
-                });
+                void handlePhotos(photoUris);
               }}
             />
           </ThemedView>
