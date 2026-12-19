@@ -1,9 +1,6 @@
 import { RecipeForm } from "@/components/forms/recipe-form";
 import { LoadingOverlay } from "@/components/loading-overlay";
-import {
-  processSharedImage,
-  processSharedImages,
-} from "@/utils/extract-image-recipe";
+import { processSharedImage } from "@/utils/extract-image-recipe";
 import { processSharedLink } from "@/utils/extract-link-recipe";
 import { processSharedText } from "@/utils/extract-text-recipe";
 import { IRecipeForm } from "@/validations/recipe-schema";
@@ -28,11 +25,26 @@ export default function NewRecipe() {
       try {
         if (type === "photo") {
           const recipeData = await processSharedImage(content);
-          setFormData(recipeData);
-        } else if (type === "photos") {
-          const photoUris = JSON.parse(content) as string[];
-          const recipeData = await processSharedImages(photoUris);
-          setFormData(recipeData);
+          setFormData(
+            recipeData
+              ? {
+                  ...recipeData,
+                  description: recipeData.description ?? undefined,
+                  time:
+                    recipeData.time === null ||
+                    recipeData.time === undefined
+                      ? undefined
+                      : String(recipeData.time),
+                  category:
+                    typeof recipeData.category === "string"
+                      ? {
+                          label: recipeData.category,
+                          value: recipeData.category,
+                        }
+                      : recipeData.category,
+                }
+              : undefined,
+          );
         } else if (type === "link") {
           const recipeData = await processSharedLink(content);
           setFormData(recipeData);
